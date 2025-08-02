@@ -1,0 +1,633 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+generator dbml {
+  provider = "prisma-dbml-generator"
+}
+
+datasource db {
+  provider = "mongodb"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id            String         @id @default(auto()) @map("_id") @db.ObjectId
+  username      String         @unique
+  email         String         @unique
+  contactNo     String         @unique
+  password      String
+  dob           DateTime?      @db.Date
+  fcmToken      String?        @default("")
+  role          Role           @default(CUSTOMER)
+  avatar        String?
+  lang          Lang           @default(ENG)
+  createdAt     DateTime       @default(now())
+  updatedAt     DateTime       @updatedAt
+  balance       Float          @default(0)
+  lat           Float?
+  lng           Float?
+  isLocationOn  Boolean        @default(false)
+  admin         Admin?
+  driver        Driver?
+  deliveryman   DeliveryMan?
+  customer      Customer?
+  verifications Verification[]
+  status        UserStatus     @default(INACTIVE)
+
+  // Chat relations
+  // senderChats    ParcelChat[]    @relation("SenderChat")
+  // courierChats   ParcelChat[]    @relation("CourierChat")
+  // parcelMessages ParcelMessage[]
+
+  // Relationships
+  roomsSent        Room[]     @relation("SenderRelation")
+  roomsReceived    Room[]     @relation("ReceiverRelation")
+  roomParticipants RoomUser[]
+  chatsSent        Chat[]     @relation("SenderRelation")
+  chatsReceived    Chat[]     @relation("ReceiverRelation")
+  createdRooms     Room[]     @relation("CreatorRelation")
+
+  ChatReadStatus ChatReadStatus[]
+
+  // Admin chat relations
+  userChats     AdminChat[]    @relation("UserChat")
+  adminChats    AdminChat[]    @relation("AdminChat")
+  adminMessages AdminMessage[]
+
+  notifications   Notification[]
+  ShippingAddress ShippingAddress[]
+  transactions    Transaction[]
+  cards           SavedCard[]
+  offersSent      OfferDetails[]    @relation("SenderRelation")
+  offersReceived  OfferDetails[]    @relation("ReceiverRelation")
+
+  @@map("users")
+}
+
+model SavedCard {
+  id                    String   @id @default(auto()) @map("_id") @db.ObjectId
+  userId                String   @db.ObjectId
+  cardType              String
+  last4                 String
+  expiryMonth           Int
+  expiryYear            Int
+  isDefault             Boolean  @default(false)
+  stripePaymentMethodId String
+  createdAt             DateTime @default(now())
+  updatedAt             DateTime @updatedAt
+  user                  User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("saved_cards")
+}
+
+model Verification {
+  id        String   @id @default(auto()) @map("_id") @db.ObjectId
+  email     String
+  userId    String   @db.ObjectId
+  otp       Int
+  user      User     @relation(fields: [userId], references: [id])
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("verifications")
+}
+
+model Transaction {
+  id                    String        @id @default(auto()) @map("_id") @db.ObjectId
+  userId                String        @db.ObjectId
+  user                  User          @relation(fields: [userId], references: [id])
+  type                  String // 'topup' | 'payment'
+  amount                Float
+  currency              Currency
+  billingAddress        Json?
+  stripePaymentIntentId String?
+  paymentMethodId       String?
+  status                PaymentStatus
+  createdAt             DateTime      @default(now())
+  booking               Booking?
+
+  @@map("transactions")
+}
+
+enum PaymentMethod {
+  CASH
+  CARD
+  WALLET
+}
+
+model ShippingAddress {
+  id                String    @id @default(auto()) @map("_id") @db.ObjectId
+  name              String
+  address           String
+  apartment         String    @default("")
+  phone             String?
+  lat               Float     @default(0)
+  lng               Float     @default(0)
+  createdAt         DateTime  @default(now())
+  updatedAt         DateTime  @updatedAt
+  user              User?     @relation(fields: [userId], references: [id])
+  userId            String?   @db.ObjectId
+  pickupLocations   Booking[] @relation("PickupLocationRelation")
+  shippingAddresses Booking[] @relation("ShippingAddressRelation")
+
+  @@map("shipping_addresses")
+}
+
+model Admin {
+  id        String   @id @default(auto()) @map("_id") @db.ObjectId
+  userId    String   @unique @db.ObjectId
+  fullName  String
+  bio       String?
+  location  String?
+  user      User     @relation(fields: [userId], references: [id])
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("admins")
+}
+
+model Driver {
+  id                    String       @id @default(auto()) @map("_id") @db.ObjectId
+  userId                String       @unique @db.ObjectId
+  firstName             String?
+  lastName              String?
+  bio                   String?
+  passportImg           String
+  drivingLicense        String
+  companyLicense        String
+  passportExpDate       DateTime?
+  drivingLicenseExpDate DateTime?
+  companyLicenseExpDate DateTime?
+  user                  User         @relation(fields: [userId], references: [id])
+  createdAt             DateTime     @default(now())
+  updatedAt             DateTime     @updatedAt
+  score                 Float        @default(0)
+  status                DriverStatus @default(ONLINE)
+  bookings              Booking[]
+
+  @@map("drivers")
+}
+
+model DeliveryMan {
+  id                    String       @id @default(auto()) @map("_id") @db.ObjectId
+  userId                String       @unique @db.ObjectId
+  firstName             String?
+  lastName              String?
+  bio                   String?
+  passportImg           String
+  drivingLicense        String
+  companyLicense        String
+  passportExpDate       DateTime?
+  drivingLicenseExpDate DateTime?
+  companyLicenseExpDate DateTime?
+  user                  User         @relation(fields: [userId], references: [id])
+  createdAt             DateTime     @default(now())
+  updatedAt             DateTime     @updatedAt
+  score                 Float        @default(0)
+  status                DriverStatus @default(ONLINE)
+  bookings              Booking[]
+
+  @@map("deliverymans")
+}
+
+model Customer {
+  id         String      @id @default(auto()) @map("_id") @db.ObjectId
+  userId     String      @unique @db.ObjectId
+  firstName  String?
+  lastName   String?
+  location   String?
+  user       User        @relation(fields: [userId], references: [id])
+  createdAt  DateTime    @default(now())
+  updatedAt  DateTime    @updatedAt
+  bookings   Booking[]
+  reviews    Review[]
+  complaints Complaint[]
+
+  @@map("customers")
+}
+
+model Category {
+  id        String    @id @default(auto()) @map("_id") @db.ObjectId
+  name      String    @unique
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  bookings  Booking[]
+
+  @@map("categories")
+}
+
+model DeliveryPrice {
+  id                  String   @id @default(auto()) @map("_id") @db.ObjectId
+  pricePer40KM        Float
+  emergencyPrice      Float
+  regularLongDistance Float
+  normal              Float
+  todayAfter5PM       Float
+  tomorrowBefore5PM   Float
+  tomorrowAfter5PM    Float
+  createdAt           DateTime @default(now())
+  updatedAt           DateTime @updatedAt
+
+  @@map("delivery_prices")
+}
+
+model TowTruckPrice {
+  id                 String   @id @default(auto()) @map("_id") @db.ObjectId
+  pricePerKM         Float
+  driverWith5Minute  Float
+  driverWith15Minute Float
+  driverWith30Minute Float
+  pricePer10KM       Float
+  pricePer20KM       Float
+  pricePer40KM       Float
+  pricePer40KMMore   Float
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+
+  @@map("tow_truck_prices")
+}
+
+model Booking {
+  id                String           @id @default(auto()) @map("_id") @db.ObjectId
+  bookingRef        String           @unique
+  deliveryType      DeliveryType
+  deliveryOption    DeliveryOption
+  price             Float
+  finalPrice        Float
+  couponId          String?          @db.ObjectId
+  coupon            Coupon?          @relation(fields: [couponId], references: [id])
+  isPaid            Boolean          @default(false)
+  pickupLocationId  String           @db.ObjectId
+  pickupLocation    ShippingAddress? @relation("PickupLocationRelation", fields: [pickupLocationId], references: [id])
+  shippingAddressId String?          @db.ObjectId
+  shippingAddress   ShippingAddress? @relation("ShippingAddressRelation", fields: [shippingAddressId], references: [id])
+  categoryId        String?          @db.ObjectId
+  category          Category?        @relation(fields: [categoryId], references: [id])
+  bookingDate       DateTime         @default(now())
+  customerId        String?          @db.ObjectId
+  customer          Customer?        @relation(fields: [customerId], references: [id])
+  driverId          String?          @db.ObjectId
+  driver            Driver?          @relation(fields: [driverId], references: [id])
+  deliveryManId     String?          @db.ObjectId
+  deliveryMan       DeliveryMan?     @relation(fields: [deliveryManId], references: [id])
+  status            BookingStatus    @default(PENDING)
+  paymentStatus     PaymentStatus    @default(PENDING)
+  reqStatus         ReqStatus        @default(PENDING)
+  createdAt         DateTime         @default(now())
+  updatedAt         DateTime         @updatedAt
+  notes             String?
+  transactionId     String?          @unique @db.ObjectId
+  transaction       Transaction?     @relation(fields: [transactionId], references: [id])
+  reviews           Review[]
+  complaints        Complaint[]
+  statusHistories   StatusHistory[]
+
+  @@map("bookings")
+}
+
+enum ReqStatus {
+  PENDING
+  OFFERED
+  ACCEPT
+  ASSIGNED_TO_DRIVER
+  ASSIGNED_TO_DELIVERYMAN
+  IN_PROGRESS
+  REJECTED
+  SENDER_CANCEL
+  TIMEOUT
+}
+
+model OfferDetails {
+  id          String      @id @default(auto()) @map("_id") @db.ObjectId
+  amount      Float
+  status      OfferStatus
+  description String?     @default("")
+  senderId    String      @db.ObjectId
+  receiverId  String      @db.ObjectId
+  sender      User        @relation("SenderRelation", fields: [senderId], references: [id], onDelete: Cascade)
+  receiver    User        @relation("ReceiverRelation", fields: [receiverId], references: [id], onDelete: Cascade)
+  createdAt   DateTime    @default(now())
+  updatedAt   DateTime    @updatedAt
+
+  @@map("offer_details")
+}
+
+type StatusHistory {
+  status    ParcelSubStatus
+  timestamp DateTime
+  note      String?         @default("")
+}
+
+model Coupon {
+  id           String       @id @default(auto()) @map("_id") @db.ObjectId
+  code         String       @unique
+  discount     Float
+  discountType DiscountType @default(PERCENTAGE)
+  expiryDate   DateTime
+  isActive     Boolean      @default(true)
+  createdAt    DateTime     @default(now())
+  updatedAt    DateTime     @updatedAt
+  bookings     Booking[]
+
+  @@map("coupons")
+}
+
+model Review {
+  id         String   @id @default(auto()) @map("_id") @db.ObjectId
+  bookingId  String   @db.ObjectId
+  booking    Booking  @relation(fields: [bookingId], references: [id])
+  customerId String   @db.ObjectId
+  customer   Customer @relation(fields: [customerId], references: [id])
+  rating     Float
+  comment    String?
+
+  @@map("reviews")
+}
+
+model Complaint {
+  id            String          @id @default(auto()) @map("_id") @db.ObjectId
+  title         String
+  description   String
+  bookingId     String          @db.ObjectId
+  booking       Booking         @relation(fields: [bookingId], references: [id])
+  customerId    String          @db.ObjectId
+  customer      Customer        @relation(fields: [customerId], references: [id])
+  complaintType ComplaintType
+  status        ComplaintStatus @default(PENDING)
+  createdAt     DateTime        @default(now())
+  updatedAt     DateTime        @updatedAt
+
+  @@map("complaints")
+}
+
+model Notification {
+  id        String           @id @default(auto()) @map("_id") @db.ObjectId
+  userId    String           @db.ObjectId
+  title     String
+  slug      String           @unique
+  body      String
+  data      String?
+  fcmToken  String           @default("")
+  targetId  String           @default("")
+  read      Boolean          @default(false)
+  createdAt DateTime         @default(now())
+  type      NotificationType @default(SYSTEM)
+  updatedAt DateTime         @updatedAt
+  user      User             @relation(fields: [userId], references: [id])
+
+  @@map("notifications")
+}
+
+model RoomUser {
+  id     String @id @default(auto()) @map("_id") @db.ObjectId
+  roomId String @db.ObjectId
+  userId String @db.ObjectId
+  room   Room   @relation(fields: [roomId], references: [id], onDelete: Cascade)
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, roomId])
+  @@map("room_users")
+}
+
+model Room {
+  id                 String   @id @default(auto()) @map("_id") @db.ObjectId
+  type               RoomType @default(GROUP) // Type: One-to-one or Group chat
+  senderId           String?  @db.ObjectId
+  receiverId         String?  @db.ObjectId
+  creatorId          String   @db.ObjectId
+  rideRoomScheduleId String?  @db.ObjectId
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+
+  sender   User? @relation("SenderRelation", fields: [senderId], references: [id], onDelete: Cascade)
+  receiver User? @relation("ReceiverRelation", fields: [receiverId], references: [id], onDelete: Cascade)
+  creator  User  @relation("CreatorRelation", fields: [creatorId], references: [id], onDelete: Cascade)
+
+  participants RoomUser[] // Relationship to participants (RoomUser table)
+  chat         Chat[]
+
+  @@map("rooms")
+}
+
+model Chat {
+  id         String   @id @default(auto()) @map("_id") @db.ObjectId
+  senderId   String   @db.ObjectId
+  receiverId String?  @db.ObjectId // Nullable for group chats
+  roomId     String   @db.ObjectId
+  message    String?
+  images     String[]
+  // isRead     Boolean  @default(false)
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  // Relationships
+  sender     User             @relation("SenderRelation", fields: [senderId], references: [id], onDelete: Cascade)
+  receiver   User?            @relation("ReceiverRelation", fields: [receiverId], references: [id], onDelete: Cascade) // Optional for group chats
+  room       Room             @relation(fields: [roomId], references: [id], onDelete: Cascade)
+  readStatus ChatReadStatus[] // Add this relation
+
+  @@map("chats")
+}
+
+model ChatReadStatus {
+  id        String   @id @default(auto()) @map("_id") @db.ObjectId
+  chatId    String   @db.ObjectId
+  userId    String   @db.ObjectId
+  isRead    Boolean  @default(false)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  chat Chat @relation(fields: [chatId], references: [id], onDelete: Cascade)
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([chatId, userId])
+  @@map("chat_read_status")
+}
+
+model AdminChat {
+  id          String   @id @default(auto()) @map("_id") @db.ObjectId
+  userId      String   @db.ObjectId
+  adminId     String   @db.ObjectId
+  lastMessage String?  @default("")
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  user     User           @relation("UserChat", fields: [userId], references: [id], onDelete: Cascade)
+  admin    User           @relation("AdminChat", fields: [adminId], references: [id], onDelete: Cascade)
+  messages AdminMessage[]
+
+  @@map("admin_chats")
+}
+
+model AdminMessage {
+  id        String   @id @default(auto()) @map("_id") @db.ObjectId
+  chatId    String   @db.ObjectId
+  senderId  String   @db.ObjectId
+  message   String?
+  images    String[] @default([])
+  isRead    Boolean  @default(false)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  chat   AdminChat @relation(fields: [chatId], references: [id], onDelete: Cascade)
+  sender User      @relation(fields: [senderId], references: [id], onDelete: Cascade)
+
+  @@map("admin_messages")
+}
+
+enum TransactionType {
+  BOOKING
+  RIDE_START
+  RIDE_END
+  PAYOUT
+  INVOICE
+}
+
+enum Role {
+  SUPER_ADMIN
+  ADMIN
+  DRIVER
+  DELIVERYMAN
+  CUSTOMER
+}
+
+enum PayoutStatus {
+  COMPLETED
+  PROCESSED
+}
+
+enum InvoiceStatus {
+  PAID
+  UNPAID
+  OVERDUE
+}
+
+enum UserStatus {
+  ACTIVE
+  INACTIVE
+  BLOCKED
+  AVAILABLE
+  UNAVAILABLE
+  ON_RIDE
+}
+
+enum Currency {
+  USD
+  AED
+}
+
+enum BookingStatus {
+  PENDING
+  IN_PROGRESS
+  COMPLETED
+  CANCELLED
+}
+
+enum PaymentStatus {
+  PENDING
+  REQUIRES_PAYMENT_METHOD
+  REQUIRES_CONFIRMATION
+  REQUIRES_ACTION
+  PROCESSING
+  REQUIRES_CAPTURE
+  CANCELED
+  SUCCEEDED
+  REFUNDED
+  PARTIALLY_REFUNDED
+  FAILED
+}
+
+enum OfferStatus {
+  PENDING
+  ACCEPTED
+  DECLINED
+}
+
+enum DriverStatus {
+  ONLINE
+  OFFLINE
+  ON_ROAD
+  MAINTENANCE
+}
+
+enum RoomType {
+  PRIVATE
+  GROUP
+}
+
+enum RefundStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  PROCESSING
+  COMPLETED
+}
+
+enum PaymentType {
+  CARD
+  PAYPAL
+  APPLE_PAY
+}
+
+enum ComplaintType {
+  BOOKING_ISSUE
+  DRIVER_ISSUE
+  CUSTOMER_SERVICE
+}
+
+enum DeliveryType {
+  TOW_TRUCK
+  DELIVERYMAN
+}
+
+enum DeliveryOption {
+  NOW
+  MIN_30
+  MIN_10
+  EMERGENCY
+  REGULAR
+  LONG_DISTANCE
+}
+
+enum DiscountType {
+  PERCENTAGE
+  FIXED
+}
+
+enum ComplaintStatus {
+  PENDING
+  IN_PROGRESS
+  RESOLVED
+  REJECTED
+}
+
+enum Lang {
+  ENG
+  ARB
+}
+
+enum ParcelSubStatus {
+  ACCEPTED
+  PAYMENT_PENDING
+  PAYMENT_COMPLETED
+  PAYMENT_FAILED
+  IN_PROGRESS
+  PICKED_UP
+  HEADING_TO_PICKED_UP
+  ON_THE_WAY
+  ARRIVED_AT_DESTINATION
+  DELIVERED
+  CANCELLED
+  FAILED
+}
+
+enum NotificationType {
+  SYSTEM
+  SENDER
+  COURIER
+  ADMIN
+  PARCEL_UPDATE
+  PAYMENT
+  CHAT
+}

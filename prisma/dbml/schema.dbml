@@ -1,0 +1,641 @@
+//// ------------------------------------------------------
+//// THIS FILE WAS AUTOMATICALLY GENERATED (DO NOT MODIFY)
+//// ------------------------------------------------------
+
+Table users {
+  id String [pk]
+  username String [unique, not null]
+  email String [unique, not null]
+  contactNo String [unique, not null]
+  password String [not null]
+  dob DateTime
+  fcmToken String [default: '']
+  role Role [not null, default: 'CUSTOMER']
+  avatar String
+  lang Lang [not null, default: 'ENG']
+  createdAt DateTime [default: `now()`, not null]
+  updatedAt DateTime [not null]
+  balance Float [not null, default: 0]
+  lat Float
+  lng Float
+  isLocationOn Boolean [not null, default: false]
+  admin admins
+  driver drivers
+  deliveryman deliverymans
+  customer customers
+  verifications verifications [not null]
+  status UserStatus [not null, default: 'INACTIVE']
+  roomsSent rooms [not null]
+  roomsReceived rooms [not null]
+  roomParticipants room_users [not null]
+  chatsSent chats [not null]
+  chatsReceived chats [not null]
+  createdRooms rooms [not null]
+  ChatReadStatus chat_read_status [not null]
+  userChats admin_chats [not null]
+  adminChats admin_chats [not null]
+  adminMessages admin_messages [not null]
+  notifications notifications [not null]
+  ShippingAddress shipping_addresses [not null]
+  transactions transactions [not null]
+  cards saved_cards [not null]
+  offersSent offer_details [not null]
+  offersReceived offer_details [not null]
+}
+
+Table saved_cards {
+  id String [pk]
+  userId String [not null]
+  cardType String [not null]
+  last4 String [not null]
+  expiryMonth Int [not null]
+  expiryYear Int [not null]
+  isDefault Boolean [not null, default: false]
+  stripePaymentMethodId String [not null]
+  createdAt DateTime [default: `now()`, not null]
+  updatedAt DateTime [not null]
+  user users [not null]
+}
+
+Table verifications {
+  id String [pk]
+  email String [not null]
+  userId String [not null]
+  otp Int [not null]
+  user users [not null]
+  createdAt DateTime [default: `now()`, not null]
+  updatedAt DateTime [not null]
+}
+
+Table transactions {
+  id String [pk]
+  userId String [not null]
+  user users [not null]
+  type String [not null]
+  amount Float [not null]
+  currency Currency [not null]
+  billingAddress Json
+  stripePaymentIntentId String
+  paymentMethodId String
+  status PaymentStatus [not null]
+  createdAt DateTime [default: `now()`, not null]
+  booking bookings
+}
+
+Table shipping_addresses {
+  id String [pk]
+  name String [not null]
+  address String [not null]
+  apartment String [not null, default: '']
+  phone String
+  lat Float [not null, default: 0]
+  lng Float [not null, default: 0]
+  createdAt DateTime [default: `now()`, not null]
+  updatedAt DateTime [not null]
+  user users
+  userId String
+  pickupLocations bookings [not null]
+  shippingAddresses bookings [not null]
+}
+
+Table admins {
+  id String [pk]
+  userId String [unique, not null]
+  fullName String [not null]
+  bio String
+  location String
+  user users [not null]
+  createdAt DateTime [default: `now()`, not null]
+  updatedAt DateTime [not null]
+}
+
+Table drivers {
+  id String [pk]
+  userId String [unique, not null]
+  firstName String
+  lastName String
+  bio String
+  passportImg String [not null]
+  drivingLicense String [not null]
+  companyLicense String [not null]
+  passportExpDate DateTime
+  drivingLicenseExpDate DateTime
+  companyLicenseExpDate DateTime
+  user users [not null]
+  createdAt DateTime [default: `now()`, not null]
+  updatedAt DateTime [not null]
+  score Float [not null, default: 0]
+  status DriverStatus [not null, default: 'ONLINE']
+  bookings bookings [not null]
+}
+
+Table deliverymans {
+  id String [pk]
+  userId String [unique, not null]
+  firstName String
+  lastName String
+  bio String
+  passportImg String [not null]
+  drivingLicense String [not null]
+  companyLicense String [not null]
+  passportExpDate DateTime
+  drivingLicenseExpDate DateTime
+  companyLicenseExpDate DateTime
+  user users [not null]
+  createdAt DateTime [default: `now()`, not null]
+  updatedAt DateTime [not null]
+  score Float [not null, default: 0]
+  status DriverStatus [not null, default: 'ONLINE']
+  bookings bookings [not null]
+}
+
+Table customers {
+  id String [pk]
+  userId String [unique, not null]
+  firstName String
+  lastName String
+  location String
+  user users [not null]
+  createdAt DateTime [default: `now()`, not null]
+  updatedAt DateTime [not null]
+  bookings bookings [not null]
+  reviews reviews [not null]
+  complaints complaints [not null]
+}
+
+Table categories {
+  id String [pk]
+  name String [unique, not null]
+  createdAt DateTime [default: `now()`, not null]
+  updatedAt DateTime [not null]
+  bookings bookings [not null]
+}
+
+Table delivery_prices {
+  id String [pk]
+  pricePer40KM Float [not null]
+  emergencyPrice Float [not null]
+  regularLongDistance Float [not null]
+  normal Float [not null]
+  todayAfter5PM Float [not null]
+  tomorrowBefore5PM Float [not null]
+  tomorrowAfter5PM Float [not null]
+  createdAt DateTime [default: `now()`, not null]
+  updatedAt DateTime [not null]
+}
+
+Table tow_truck_prices {
+  id String [pk]
+  pricePerKM Float [not null]
+  driverWith5Minute Float [not null]
+  driverWith15Minute Float [not null]
+  driverWith30Minute Float [not null]
+  pricePer10KM Float [not null]
+  pricePer20KM Float [not null]
+  pricePer40KM Float [not null]
+  pricePer40KMMore Float [not null]
+  createdAt DateTime [default: `now()`, not null]
+  updatedAt DateTime [not null]
+}
+
+Table bookings {
+  id String [pk]
+  bookingRef String [unique, not null]
+  deliveryType DeliveryType [not null]
+  deliveryOption DeliveryOption [not null]
+  price Float [not null]
+  finalPrice Float [not null]
+  couponId String
+  coupon coupons
+  isPaid Boolean [not null, default: false]
+  pickupLocationId String [not null]
+  pickupLocation shipping_addresses
+  shippingAddressId String
+  shippingAddress shipping_addresses
+  categoryId String
+  category categories
+  bookingDate DateTime [default: `now()`, not null]
+  customerId String
+  customer customers
+  driverId String
+  driver drivers
+  deliveryManId String
+  deliveryMan deliverymans
+  status BookingStatus [not null, default: 'PENDING']
+  paymentStatus PaymentStatus [not null, default: 'PENDING']
+  reqStatus ReqStatus [not null, default: 'PENDING']
+  createdAt DateTime [default: `now()`, not null]
+  updatedAt DateTime [not null]
+  notes String
+  transactionId String [unique]
+  transaction transactions
+  reviews reviews [not null]
+  complaints complaints [not null]
+  statusHistories StatusHistory[] [not null]
+}
+
+Table offer_details {
+  id String [pk]
+  amount Float [not null]
+  status OfferStatus [not null]
+  description String [default: '']
+  senderId String [not null]
+  receiverId String [not null]
+  sender users [not null]
+  receiver users [not null]
+  createdAt DateTime [default: `now()`, not null]
+  updatedAt DateTime [not null]
+}
+
+Table coupons {
+  id String [pk]
+  code String [unique, not null]
+  discount Float [not null]
+  discountType DiscountType [not null, default: 'PERCENTAGE']
+  expiryDate DateTime [not null]
+  isActive Boolean [not null, default: true]
+  createdAt DateTime [default: `now()`, not null]
+  updatedAt DateTime [not null]
+  bookings bookings [not null]
+}
+
+Table reviews {
+  id String [pk]
+  bookingId String [not null]
+  booking bookings [not null]
+  customerId String [not null]
+  customer customers [not null]
+  rating Float [not null]
+  comment String
+}
+
+Table complaints {
+  id String [pk]
+  title String [not null]
+  description String [not null]
+  bookingId String [not null]
+  booking bookings [not null]
+  customerId String [not null]
+  customer customers [not null]
+  complaintType ComplaintType [not null]
+  status ComplaintStatus [not null, default: 'PENDING']
+  createdAt DateTime [default: `now()`, not null]
+  updatedAt DateTime [not null]
+}
+
+Table notifications {
+  id String [pk]
+  userId String [not null]
+  title String [not null]
+  slug String [unique, not null]
+  body String [not null]
+  data String
+  fcmToken String [not null, default: '']
+  targetId String [not null, default: '']
+  read Boolean [not null, default: false]
+  createdAt DateTime [default: `now()`, not null]
+  type NotificationType [not null, default: 'SYSTEM']
+  updatedAt DateTime [not null]
+  user users [not null]
+}
+
+Table room_users {
+  id String [pk]
+  roomId String [not null]
+  userId String [not null]
+  room rooms [not null]
+  user users [not null]
+
+  indexes {
+    (userId, roomId) [unique]
+  }
+}
+
+Table rooms {
+  id String [pk]
+  type RoomType [not null, default: 'GROUP']
+  senderId String
+  receiverId String
+  creatorId String [not null]
+  rideRoomScheduleId String
+  createdAt DateTime [default: `now()`, not null]
+  updatedAt DateTime [not null]
+  sender users
+  receiver users
+  creator users [not null]
+  participants room_users [not null]
+  chat chats [not null]
+}
+
+Table chats {
+  id String [pk]
+  senderId String [not null]
+  receiverId String
+  roomId String [not null]
+  message String
+  images String[] [not null]
+  createdAt DateTime [default: `now()`, not null]
+  updatedAt DateTime [not null]
+  sender users [not null]
+  receiver users
+  room rooms [not null]
+  readStatus chat_read_status [not null]
+}
+
+Table chat_read_status {
+  id String [pk]
+  chatId String [not null]
+  userId String [not null]
+  isRead Boolean [not null, default: false]
+  createdAt DateTime [default: `now()`, not null]
+  updatedAt DateTime [not null]
+  chat chats [not null]
+  user users [not null]
+
+  indexes {
+    (chatId, userId) [unique]
+  }
+}
+
+Table admin_chats {
+  id String [pk]
+  userId String [not null]
+  adminId String [not null]
+  lastMessage String [default: '']
+  createdAt DateTime [default: `now()`, not null]
+  updatedAt DateTime [not null]
+  user users [not null]
+  admin users [not null]
+  messages admin_messages [not null]
+}
+
+Table admin_messages {
+  id String [pk]
+  chatId String [not null]
+  senderId String [not null]
+  message String
+  images String[] [not null]
+  isRead Boolean [not null, default: false]
+  createdAt DateTime [default: `now()`, not null]
+  updatedAt DateTime [not null]
+  chat admin_chats [not null]
+  sender users [not null]
+}
+
+Table SenderRelation {
+  roomssentId String [ref: > rooms.id]
+  chatssentId String [ref: > chats.id]
+}
+
+Table ReceiverRelation {
+  roomsreceivedId String [ref: > rooms.id]
+  chatsreceivedId String [ref: > chats.id]
+}
+
+Enum PaymentMethod {
+  CASH
+  CARD
+  WALLET
+}
+
+Enum ReqStatus {
+  PENDING
+  OFFERED
+  ACCEPT
+  ASSIGNED_TO_DRIVER
+  ASSIGNED_TO_DELIVERYMAN
+  IN_PROGRESS
+  REJECTED
+  SENDER_CANCEL
+  TIMEOUT
+}
+
+Enum TransactionType {
+  BOOKING
+  RIDE_START
+  RIDE_END
+  PAYOUT
+  INVOICE
+}
+
+Enum Role {
+  SUPER_ADMIN
+  ADMIN
+  DRIVER
+  DELIVERYMAN
+  CUSTOMER
+}
+
+Enum PayoutStatus {
+  COMPLETED
+  PROCESSED
+}
+
+Enum InvoiceStatus {
+  PAID
+  UNPAID
+  OVERDUE
+}
+
+Enum UserStatus {
+  ACTIVE
+  INACTIVE
+  BLOCKED
+  AVAILABLE
+  UNAVAILABLE
+  ON_RIDE
+}
+
+Enum Currency {
+  USD
+  AED
+}
+
+Enum BookingStatus {
+  PENDING
+  IN_PROGRESS
+  COMPLETED
+  CANCELLED
+}
+
+Enum PaymentStatus {
+  PENDING
+  REQUIRES_PAYMENT_METHOD
+  REQUIRES_CONFIRMATION
+  REQUIRES_ACTION
+  PROCESSING
+  REQUIRES_CAPTURE
+  CANCELED
+  SUCCEEDED
+  REFUNDED
+  PARTIALLY_REFUNDED
+  FAILED
+}
+
+Enum OfferStatus {
+  PENDING
+  ACCEPTED
+  DECLINED
+}
+
+Enum DriverStatus {
+  ONLINE
+  OFFLINE
+  ON_ROAD
+  MAINTENANCE
+}
+
+Enum RoomType {
+  PRIVATE
+  GROUP
+}
+
+Enum RefundStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  PROCESSING
+  COMPLETED
+}
+
+Enum PaymentType {
+  CARD
+  PAYPAL
+  APPLE_PAY
+}
+
+Enum ComplaintType {
+  BOOKING_ISSUE
+  DRIVER_ISSUE
+  CUSTOMER_SERVICE
+}
+
+Enum DeliveryType {
+  TOW_TRUCK
+  DELIVERYMAN
+}
+
+Enum DeliveryOption {
+  NOW
+  MIN_30
+  MIN_10
+  EMERGENCY
+  REGULAR
+  LONG_DISTANCE
+}
+
+Enum DiscountType {
+  PERCENTAGE
+  FIXED
+}
+
+Enum ComplaintStatus {
+  PENDING
+  IN_PROGRESS
+  RESOLVED
+  REJECTED
+}
+
+Enum Lang {
+  ENG
+  ARB
+}
+
+Enum ParcelSubStatus {
+  ACCEPTED
+  PAYMENT_PENDING
+  PAYMENT_COMPLETED
+  PAYMENT_FAILED
+  IN_PROGRESS
+  PICKED_UP
+  HEADING_TO_PICKED_UP
+  ON_THE_WAY
+  ARRIVED_AT_DESTINATION
+  DELIVERED
+  CANCELLED
+  FAILED
+}
+
+Enum NotificationType {
+  SYSTEM
+  SENDER
+  COURIER
+  ADMIN
+  PARCEL_UPDATE
+  PAYMENT
+  CHAT
+}
+
+Ref: saved_cards.userId > users.id [delete: Cascade]
+
+Ref: verifications.userId > users.id
+
+Ref: transactions.userId > users.id
+
+Ref: shipping_addresses.userId > users.id
+
+Ref: admins.userId - users.id
+
+Ref: drivers.userId - users.id
+
+Ref: deliverymans.userId - users.id
+
+Ref: customers.userId - users.id
+
+Ref: bookings.couponId > coupons.id
+
+Ref: bookings.pickupLocationId > shipping_addresses.id
+
+Ref: bookings.shippingAddressId > shipping_addresses.id
+
+Ref: bookings.categoryId > categories.id
+
+Ref: bookings.customerId > customers.id
+
+Ref: bookings.driverId > drivers.id
+
+Ref: bookings.deliveryManId > deliverymans.id
+
+Ref: bookings.transactionId - transactions.id
+
+Ref: offer_details.senderId > users.id [delete: Cascade]
+
+Ref: offer_details.receiverId > users.id [delete: Cascade]
+
+Ref: reviews.bookingId > bookings.id
+
+Ref: reviews.customerId > customers.id
+
+Ref: complaints.bookingId > bookings.id
+
+Ref: complaints.customerId > customers.id
+
+Ref: notifications.userId > users.id
+
+Ref: room_users.roomId > rooms.id [delete: Cascade]
+
+Ref: room_users.userId > users.id [delete: Cascade]
+
+Ref: rooms.senderId > users.id [delete: Cascade]
+
+Ref: rooms.receiverId > users.id [delete: Cascade]
+
+Ref: rooms.creatorId > users.id [delete: Cascade]
+
+Ref: chats.senderId > users.id [delete: Cascade]
+
+Ref: chats.receiverId > users.id [delete: Cascade]
+
+Ref: chats.roomId > rooms.id [delete: Cascade]
+
+Ref: chat_read_status.chatId > chats.id [delete: Cascade]
+
+Ref: chat_read_status.userId > users.id [delete: Cascade]
+
+Ref: admin_chats.userId > users.id [delete: Cascade]
+
+Ref: admin_chats.adminId > users.id [delete: Cascade]
+
+Ref: admin_messages.chatId > admin_chats.id [delete: Cascade]
+
+Ref: admin_messages.senderId > users.id [delete: Cascade]
